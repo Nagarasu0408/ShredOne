@@ -22,9 +22,11 @@ function driveEmbed(url) {
   return id ? `https://drive.google.com/file/d/${id}/preview` : "";
 }
 import WatchRoom from "./WatchRoom";
+import Profile, { readDuration } from "./Profile";
 
 export default function App({ user, isAdmin }) {
   const [file, setFile] = useState(null);
+  const [showProfile, setShowProfile] = useState(false);
   const [progress, setProgress] = useState(null);
   const listKey = `shredone-watchlist-${user.uid}`;
   const [videos, setVideos] = useState([]);
@@ -67,9 +69,11 @@ export default function App({ user, isAdmin }) {
           s => setProgress(Math.round((s.bytesTransferred / s.totalBytes) * 100)), reject, resolve));
         videoUrl = await getDownloadURL(task.snapshot.ref);
       }
+      const duration = videoUrl ? await readDuration(videoUrl) : 0;
       await addDoc(collection(db, "videos"), {
+        duration,
         ...form, title: form.title.trim(), driveUrl: file ? "" : form.driveUrl,
-        poster: form.poster.trim() || DEFAULT_POSTER, videoUrl, storagePath, ownerUid: user.uid, createdAt: serverTimestamp()
+        poster: form.poster.trim() || DEFAULT_POSTER, videoUrl, storagePath, ownerUid: user.uid, ownerEmail: user.email, ownerName: user.displayName || user.email.split("@")[0], createdAt: serverTimestamp()
       });
       setForm({ title: "", category: "Family", year: new Date().getFullYear().toString(), description: "", driveUrl: "", poster: "" });
       setFile(null); setShowAdd(false); setNotice("Added to the family library.");
@@ -102,6 +106,7 @@ export default function App({ user, isAdmin }) {
       <div className="nav-right">
         <div className="search"><Search size={17}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search titles..." /></div>
         <button className="add-btn" onClick={() => setShowAdd(true)}><Plus size={17}/> Add video</button>
+        <button className="more-btn" onClick={() => setShowProfile(true)}>Studio</button>
         <button className="icon-btn" title={`Log out ${user.email}`} aria-label="Log out" onClick={() => signOut(auth)}><LogOut size={17}/></button>
       </div>
     </header>
@@ -148,6 +153,8 @@ export default function App({ user, isAdmin }) {
     <footer><a className="brand footer-brand" href="#"><span className="brand-mark">S</span> SHRED<span>ONE</span></a><span>ONE FAMILY. ONE STREAMING HOME.</span><span>© {new Date().getFullYear()} SHREDONE</span></footer>
 
     {notice && <div className="toast" onClick={() => setNotice("")}>{notice}<X size={15}/></div>}
+
+    {showProfile && <Profile user={user} videos={videos} onClose={() => setShowProfile(false)} onUpload={() => setShowAdd(true)} onDelete={removeVideo}/>}
 
     {showAdd && <div className="overlay" onMouseDown={e => e.target === e.currentTarget && setShowAdd(false)}><div className="modal">
       <div className="modal-head"><div><div className="eyebrow">GROW YOUR COLLECTION</div><h2>Add a video</h2></div><button className="icon-btn" onClick={() => setShowAdd(false)}><X/></button></div>
