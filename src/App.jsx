@@ -21,7 +21,7 @@ function driveEmbed(url) {
   const id = getDriveId(url);
   return id ? `https://drive.google.com/file/d/${id}/preview` : "";
 }
-import WatchRoom from "./WatchRoom";
+import WatchRoom, { Comments } from "./WatchRoom";
 import Profile, { readDuration } from "./Profile";
 
 export default function App({ user, isAdmin }) {
@@ -175,6 +175,7 @@ export default function App({ user, isAdmin }) {
       <div className="watch">{active.videoUrl ? <video className="drive-player" src={active.videoUrl} controls autoPlay playsInline/> : driveEmbed(active.driveUrl) ? <iframe className="drive-player" src={driveEmbed(active.driveUrl)} allow="autoplay; fullscreen" allowFullScreen title={active.title}/> : <div className="player-placeholder"><Film size={42}/><p>This video has no playable source.</p></div>}
       <WatchRoom key={active.id} videoId={active.id} user={user}/></div>
       <div className="player-caption"><div><h2>{active.title}</h2><p>{active.year} · {active.category} · {active.description}</p></div><button className={`heart ${watchlist.includes(active.id) ? "hearted" : ""}`} onClick={() => toggleWatchlist(active)}><Heart fill={watchlist.includes(active.id) ? "currentColor" : "none"}/></button></div>
+      <Comments key={active.id} videoId={active.id} ownerUid={active.ownerUid} user={user}/>
       {!active.videoUrl && <div className="drive-hint"><Info size={15}/> Playback controls are provided by Google Drive. For custom Netflix-style controls, videos need a streaming-compatible source.</div>}
     </div></div>}
   </div>;

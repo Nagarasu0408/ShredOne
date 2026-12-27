@@ -29,7 +29,7 @@ export default function Studio({ user, videos, onClose, onUpload, onDelete }) {
   useEffect(() => {
     let on = true;
     Promise.all(mine.map(async v => {
-      const [viewers, chat] = await Promise.all(["viewers", "messages"].map(c => getDocs(collection(db, "videos", v.id, c))));
+      const [viewers, chat] = await Promise.all(["viewers", "comments"].map(c => getDocs(collection(db, "videos", v.id, c))));
       return [v.id, {
         viewers: viewers.docs.map(d => d.id).filter(id => id !== user.uid),
         messages: chat.size,
@@ -43,7 +43,7 @@ export default function Studio({ user, videos, onClose, onUpload, onDelete }) {
   const sum = key => mine.reduce((t, v) => t + (key === "viewers" ? get(v).viewers.length : get(v)[key]), 0);
   const top = [...mine].sort((a, b) => get(b).viewers.length - get(a).viewers.length);
   const max = Math.max(1, ...mine.map(v => get(v).viewers.length));
-  const cards = [["Videos", mine.length], ["People reached", new Set(mine.flatMap(v => get(v).viewers)).size], ["Chat messages", sum("messages")], ["Total runtime", clock(sum("seconds"))]];
+  const cards = [["Videos", mine.length], ["People reached", new Set(mine.flatMap(v => get(v).viewers)).size], ["Comments", sum("messages")], ["Total runtime", clock(sum("seconds"))]];
 
   async function saveName(e) {
     e.preventDefault();
@@ -78,7 +78,7 @@ export default function Studio({ user, videos, onClose, onUpload, onDelete }) {
       {status && <p role="status">{status}</p>}
       {(tab === "Dashboard" || tab === "Analytics") && <><div className="stats">{cards.map(([l, n]) => <div key={l}><strong>{n}</strong>{l}</div>)}</div>{bars}</>}
       {tab === "Content" && <div className="table"><table>
-        <thead><tr><th>Video</th>{isAdmin && <th>Uploaded by</th>}<th>Uploaded</th><th>Runtime</th><th>Viewers</th><th>Messages</th><th>Actions</th></tr></thead>
+        <thead><tr><th>Video</th>{isAdmin && <th>Uploaded by</th>}<th>Uploaded</th><th>Runtime</th><th>Viewers</th><th>Comments</th><th>Actions</th></tr></thead>
         <tbody>{mine.map(v => <tr key={v.id}>
           <td><img src={v.poster} alt=""/>{v.title}</td>
           {isAdmin && <td>{v.ownerName || "Unknown"}<br/><small>{v.ownerEmail || v.ownerUid}</small></td>}
