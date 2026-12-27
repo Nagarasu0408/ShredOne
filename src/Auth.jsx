@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword } from "firebase/auth";
 import { auth, firebaseReady, ADMIN_UID } from "./firebase";
-import App from "./App";
+import Profiles from "./Profiles";
 import { Logo } from "./Home";
 
 const shots = ["1478720568477-152d9b164e26","1489599849927-2ee91cede3ba","1500530855697-b586d89ba3ee","1536440136628-849c177e76a1","1517604931442-7e0c8ed2963c"];
@@ -39,7 +39,7 @@ export default function Auth() {
 
   if (!firebaseReady) return <main className="gate"><p>Add your Firebase config to .env, then restart the app.</p></main>;
   if (user === undefined) return <main className="gate"><p>Loading…</p></main>;
-  if (user) return <App key={user.uid} user={user} isAdmin={user.uid === ADMIN_UID} />;
+  if (user) return <Profiles key={user.uid} user={user} isAdmin={user.uid === ADMIN_UID} />;
 
   const pick = signup => { setIsNew(signup); setError(""); };
   return <main className="auth">

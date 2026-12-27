@@ -21,14 +21,16 @@ function driveEmbed(url) {
   const id = getDriveId(url);
   return id ? `https://drive.google.com/file/d/${id}/preview` : "";
 }
+import { Hero, Rows, Logo, Rating } from "./Home";
 import WatchRoom, { Comments } from "./WatchRoom";
 import Profile, { readDuration } from "./Profile";
 
-export default function App({ user, isAdmin }) {
+export default function App({ user, isAdmin, profile, onSwitch }) {
+  const [tab, setTab] = useState("all");
   const [file, setFile] = useState(null);
   const [showProfile, setShowProfile] = useState(false);
   const [progress, setProgress] = useState(null);
-  const listKey = `shredone-watchlist-${user.uid}`;
+  const listKey = `shredone-watchlist-${user.uid}-${profile.id}`;
   const [videos, setVideos] = useState([]);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
@@ -108,35 +110,19 @@ export default function App({ user, isAdmin }) {
 
   return <div className="app">
     <header className="nav">
-      <a className="brand" href="#"><span className="brand-mark">S</span> SHRED<span>ONE</span></a>
-      <nav><a className="nav-active" href="#home">Home</a><a href="#library">My Library</a><a href="#watchlist">Watchlist</a></nav>
+      <a className="brand" href="#"><Logo/> SHRED<span>ONE</span></a>
+      <nav>{[["all", "Home"], ["series", "TV Shows"], ["movies", "Movies"]].map(([id, label]) => <a key={id} className={tab === id ? "nav-active" : ""} href="#home" onClick={() => setTab(id)}>{label}</a>)}<a href="#watchlist">My List</a></nav>
       <div className="nav-right">
         <div className="search"><Search size={17}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search titles..." /></div>
         <button className="add-btn" onClick={() => setShowAdd(true)}><Plus size={17}/> Add video</button>
         <button className="more-btn" onClick={() => setShowProfile(true)}>Studio</button>
+        <button className="who" style={{ background: profile.color }} title={`Switch profile (${profile.name})`} onClick={onSwitch}>{profile.face}</button>
         <button className="icon-btn" title={`Log out ${user.email}`} aria-label="Log out" onClick={() => signOut(auth)}><LogOut size={17}/></button>
       </div>
     </header>
 
     <main id="home">
-      {featured && <section className="hero" style={{ backgroundImage: `linear-gradient(90deg, #101010 0%, rgba(16,16,16,.91) 34%, rgba(16,16,16,.18) 100%), linear-gradient(0deg,#101010 0%,transparent 48%), url("${featured.poster}")` }}>
-        <div className="hero-content">
-          <div className="eyebrow"><span className="dot"/> THE FAMILY COLLECTION</div>
-          <h1>{featured.title}</h1>
-          <div className="meta"><span>{featured.year || "2026"}</span><span className="meta-pill">FAMILY PICK</span><span>{featured.category}</span></div>
-          <p>{featured.description || "A special pick from your family library. Gather everyone and enjoy."}</p>
-          <div className="hero-actions">
-            <button className="play-btn" onClick={() => setActive(featured)}><Play size={18} fill="currentColor"/> Play</button>
-            <button className="more-btn" onClick={() => setActive(featured)}><Info size={18}/> More info</button>
-          </div>
-        </div>
-        <div className="hero-label">SHREDONE ORIGINAL COLLECTION</div>
-      </section>}
-
-      <section className="welcome-row">
-        <div><div className="eyebrow">MADE FOR YOUR PEOPLE</div><h2>Every moment, <em>together.</em></h2><p>Your family's movies, memories and favourites — all in one place.</p></div>
-        <div className="library-count"><Clapperboard size={19}/><div><strong>{videos.length}</strong><span>VIDEOS IN LIBRARY</span></div></div>
-      </section>
+      {(() => { const shown = videos.filter(v => tab === "all" || (tab === "series") === !!v.series); return shown.length > 0 && !search && <><Hero key={tab} videos={shown} onPlay={setActive}/><Rows key={`rows-${tab}`} videos={shown} onPlay={setActive}/></>; })()}
 
       <section id="library" className="library-section">
         <div className="section-head"><div><h2>Explore your library</h2><p>Pick something good to watch.</p></div>
@@ -157,7 +143,7 @@ export default function App({ user, isAdmin }) {
       </section>
     </main>
 
-    <footer><a className="brand footer-brand" href="#"><span className="brand-mark">S</span> SHRED<span>ONE</span></a><span>ONE FAMILY. ONE STREAMING HOME.</span><span>© {new Date().getFullYear()} SHREDONE</span></footer>
+    <footer><a className="brand footer-brand" href="#"><Logo/> SHRED<span>ONE</span></a><span>ONE FAMILY. ONE STREAMING HOME.</span><span>© {new Date().getFullYear()} SHREDONE</span></footer>
 
     {notice && <div className="toast" onClick={() => setNotice("")}>{notice}<X size={15}/></div>}
 
@@ -181,11 +167,12 @@ export default function App({ user, isAdmin }) {
     </div></div>}
 
     {active && <div className="overlay player-overlay" onMouseDown={e => e.target === e.currentTarget && setActive(null)}><div className="player-modal">
-      <div className="player-top"><div><span className="brand-mark mini">S</span><strong>{active.title}</strong></div><div className="player-tools">{(isAdmin || active.ownerUid === user.uid) && <button className="icon-btn" title="Remove video" onClick={() => removeVideo(active)}><Trash2 size={18}/></button>}<button className="icon-btn" onClick={() => setActive(null)}><X/></button></div></div>
+      <div className="player-top"><div><Logo size={28}/><strong>{active.title}</strong></div><div className="player-tools">{(isAdmin || active.ownerUid === user.uid) && <button className="icon-btn" title="Remove video" onClick={() => removeVideo(active)}><Trash2 size={18}/></button>}<button className="icon-btn" onClick={() => setActive(null)}><X/></button></div></div>
       <div className="watch">{active.videoUrl ? <video key={active.id} onEnded={() => { const list = active.series ? episodesOf(active.series) : []; const next = list[list.findIndex(x => x.id === active.id) + 1]; if (next) setActive(next); }} className="drive-player" src={active.videoUrl} controls autoPlay playsInline/> : driveEmbed(active.driveUrl) ? <iframe className="drive-player" src={driveEmbed(active.driveUrl)} allow="autoplay; fullscreen" allowFullScreen title={active.title}/> : <div className="player-placeholder"><Film size={42}/><p>This video has no playable source.</p></div>}
       <WatchRoom key={active.id} videoId={active.id} user={user}/></div>
-      <div className="player-caption"><div><h2>{active.title}</h2><p>{active.year} · {active.category} · {active.description}</p></div><button className={`heart ${watchlist.includes(active.id) ? "hearted" : ""}`} onClick={() => toggleWatchlist(active)}><Heart fill={watchlist.includes(active.id) ? "currentColor" : "none"}/></button></div>
-      {active.series && <section className="comments"><h3>{active.series} episodes</h3>{episodesOf(active.series).map(ep => <button key={ep.id} className="watch-item episode" aria-current={ep.id === active.id} onClick={() => setActive(ep)}>S{ep.season} E{ep.episode} · {ep.title}<ChevronRight size={16}/></button>)}</section>}
+      <div className="player-caption"><div><h2>{active.title}</h2><p>{active.year} · {active.category} · {active.description}</p></div><Rating key={`rate-${active.id}`} videoId={active.id} user={user} profileId={profile.id}/><button className={`heart ${watchlist.includes(active.id) ? "hearted" : ""}`} onClick={() => toggleWatchlist(active)}><Heart fill={watchlist.includes(active.id) ? "currentColor" : "none"}/></button></div>
+      {active.series && <section className="comments"><h3>{active.series} episodes</h3>{episodesOf(active.series).map(ep => <button key={ep.id} className="ep" aria-current={ep.id === active.id} onClick={() => setActive(ep)}>
+        <img src={ep.poster} alt="" loading="lazy"/><span><strong>S{ep.season} E{ep.episode} · {ep.title}</strong><small>{ep.description}</small></span></button>)}</section>}
       <Comments key={active.id} videoId={active.id} ownerUid={active.ownerUid} user={user}/>
       {!active.videoUrl && <div className="drive-hint"><a className="play-btn" href={`https://drive.google.com/file/d/${getDriveId(active.driveUrl)}/view`} target="_blank" rel="noreferrer">Open in Drive</a><Info size={15}/> Playback controls are provided by Google Drive. For custom Netflix-style controls, videos need a streaming-compatible source.</div>}
     </div></div>}

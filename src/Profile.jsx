@@ -3,6 +3,7 @@ import { collection, doc, getDocs, updateDoc } from "firebase/firestore";
 import { updateProfile } from "firebase/auth";
 import { X, LayoutDashboard, Film, BarChart3, UserRound, Pencil, Trash2, Upload } from "lucide-react";
 import { db, ADMIN_UID } from "./firebase";
+import { tally } from "./Home";
 
 export function readDuration(url) {
   return new Promise(resolve => {
@@ -29,21 +30,22 @@ export default function Studio({ user, videos, onClose, onUpload, onDelete }) {
   useEffect(() => {
     let on = true;
     Promise.all(mine.map(async v => {
-      const [viewers, chat] = await Promise.all(["viewers", "comments"].map(c => getDocs(collection(db, "videos", v.id, c))));
+      const [viewers, chat, rated] = await Promise.all(["viewers", "comments", "ratings"].map(c => getDocs(collection(db, "videos", v.id, c))));
       return [v.id, {
         viewers: viewers.docs.map(d => d.id).filter(id => id !== user.uid),
         messages: chat.size,
+        points: tally(rated.docs.map(d => d.data())).likers.filter(id => id !== v.ownerUid).length,
         seconds: v.duration || (v.videoUrl ? await readDuration(v.videoUrl) : 0)
       }];
     })).then(r => on && setStats(Object.fromEntries(r))).catch(() => on && setStatus("Couldn't load your stats."));
     return () => { on = false; };
   }, [videos]);
 
-  const get = v => stats[v.id] || { viewers: [], messages: 0, seconds: 0 };
+  const get = v => stats[v.id] || { viewers: [], messages: 0, points: 0, seconds: 0 };
   const sum = key => mine.reduce((t, v) => t + (key === "viewers" ? get(v).viewers.length : get(v)[key]), 0);
   const top = [...mine].sort((a, b) => get(b).viewers.length - get(a).viewers.length);
   const max = Math.max(1, ...mine.map(v => get(v).viewers.length));
-  const cards = [["Videos", mine.length], ["People reached", new Set(mine.flatMap(v => get(v).viewers)).size], ["Comments", sum("messages")], ["Total runtime", clock(sum("seconds"))]];
+  const cards = [["Creator points", sum("points")], ["Videos", mine.length], ["People reached", new Set(mine.flatMap(v => get(v).viewers)).size], ["Comments", sum("messages")], ["Total runtime", clock(sum("seconds"))]];
 
   async function saveName(e) {
     e.preventDefault();
