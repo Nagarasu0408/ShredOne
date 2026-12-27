@@ -176,7 +176,7 @@ export default function App({ user, isAdmin }) {
       <WatchRoom key={active.id} videoId={active.id} user={user}/></div>
       <div className="player-caption"><div><h2>{active.title}</h2><p>{active.year} · {active.category} · {active.description}</p></div><button className={`heart ${watchlist.includes(active.id) ? "hearted" : ""}`} onClick={() => toggleWatchlist(active)}><Heart fill={watchlist.includes(active.id) ? "currentColor" : "none"}/></button></div>
       <Comments key={active.id} videoId={active.id} ownerUid={active.ownerUid} user={user}/>
-      {!active.videoUrl && <div className="drive-hint"><Info size={15}/> Playback controls are provided by Google Drive. For custom Netflix-style controls, videos need a streaming-compatible source.</div>}
+      {!active.videoUrl && <div className="drive-hint"><a className="play-btn" href={`https://drive.google.com/file/d/${getDriveId(active.driveUrl)}/view`} target="_blank" rel="noreferrer">Open in Drive</a><Info size={15}/> Playback controls are provided by Google Drive. For custom Netflix-style controls, videos need a streaming-compatible source.</div>}
     </div></div>}
   </div>;
 }

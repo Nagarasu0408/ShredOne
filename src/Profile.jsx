@@ -80,12 +80,12 @@ export default function Studio({ user, videos, onClose, onUpload, onDelete }) {
       {tab === "Content" && <div className="table"><table>
         <thead><tr><th>Video</th>{isAdmin && <th>Uploaded by</th>}<th>Uploaded</th><th>Runtime</th><th>Viewers</th><th>Comments</th><th>Actions</th></tr></thead>
         <tbody>{mine.map(v => <tr key={v.id}>
-          <td><img src={v.poster} alt=""/>{v.title}</td>
-          {isAdmin && <td>{v.ownerName || "Unknown"}<br/><small>{v.ownerEmail || v.ownerUid}</small></td>}
-          <td>{v.createdAt?.toDate?.().toLocaleDateString() || "Just now"}</td>
-          <td>{get(v).seconds ? clock(get(v).seconds) : "Unknown"}</td>
-          <td>{get(v).viewers.length}</td><td>{get(v).messages}</td>
-          <td><button className="icon-btn" aria-label="Edit" onClick={() => setEdit({ id: v.id, title: v.title, description: v.description || "" })}><Pencil size={15}/></button>
+          <td data-l="Video"><img src={v.poster} alt=""/>{v.title}</td>
+          {isAdmin && <td data-l="Uploaded by">{v.ownerName || "Unknown"}<br/><small>{v.ownerEmail || v.ownerUid}</small></td>}
+          <td data-l="Uploaded">{v.createdAt?.toDate?.().toLocaleDateString() || "Just now"}</td>
+          <td data-l="Runtime">{get(v).seconds ? clock(get(v).seconds) : "Unknown"}</td>
+          <td data-l="Viewers">{get(v).viewers.length}</td><td data-l="Comments">{get(v).messages}</td>
+          <td data-l="Actions"><button className="icon-btn" aria-label="Edit" onClick={() => setEdit({ id: v.id, title: v.title, description: v.description || "" })}><Pencil size={15}/></button>
             <button className="icon-btn" aria-label="Delete" onClick={() => onDelete(v)}><Trash2 size={15}/></button></td>
         </tr>)}</tbody></table>{!mine.length && <p>No uploads yet.</p>}</div>}
       {tab === "Profile" && <form className="panel" onSubmit={saveName}>
