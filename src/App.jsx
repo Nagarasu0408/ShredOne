@@ -49,8 +49,12 @@ export default function App({ user, isAdmin }) {
   const categories = useMemo(() => ["All", ...new Set(videos.map(v => v.category).filter(Boolean))], [videos]);
   const filtered = videos.filter(v =>
     (category === "All" || v.category === category) &&
-    `${v.title} ${v.category} ${v.description || ""}`.toLowerCase().includes(search.toLowerCase())
+    `${v.series || ""} ${v.title} ${v.category} ${v.description || ""}`.toLowerCase().includes(search.toLowerCase())
   );
+  const episodesOf = name => videos.filter(v => v.series && v.series.toLowerCase() === name.toLowerCase())
+    .sort((a, b) => a.season - b.season || a.episode - b.episode);
+  // One card per series, opening its first episode
+  const cards = [...new Map(filtered.map(v => v.series ? [v.series.toLowerCase(), episodesOf(v.series)[0]] : [v.id, v])).values()];
   const featured = videos.find(v => v.featured) || videos[0];
 
   async function addVideo(e) {
@@ -59,6 +63,8 @@ export default function App({ user, isAdmin }) {
     if (!form.title.trim() || (!file && !getDriveId(form.driveUrl))) {
       setNotice("Enter a title, then choose a video file or paste a Drive link."); return;
     }
+    if (file && file.size >= 500 * 1024 * 1024) { setNotice(`File is ${Math.round(file.size / 1048576)} MB. The limit is 500 MB.`); return; }
+    if (file && !file.type.startsWith("video/")) { setNotice("This file type isn't recognised as video. Convert it to MP4."); return; }
     let storagePath = "", videoUrl = "";
     try {
       if (file) {
@@ -71,16 +77,17 @@ export default function App({ user, isAdmin }) {
       }
       const duration = videoUrl ? await readDuration(videoUrl) : 0;
       await addDoc(collection(db, "videos"), {
+        series: (form.series || "").trim(), season: Number(form.season) || 1, episode: Number(form.episode) || 1,
         duration,
         ...form, title: form.title.trim(), driveUrl: file ? "" : form.driveUrl,
         poster: form.poster.trim() || DEFAULT_POSTER, videoUrl, storagePath, ownerUid: user.uid, ownerEmail: user.email, ownerName: user.displayName || user.email.split("@")[0], createdAt: serverTimestamp()
       });
-      setForm({ title: "", category: "Family", year: new Date().getFullYear().toString(), description: "", driveUrl: "", poster: "" });
+      setForm({ series: form.series, season: form.season, episode: form.series ? (Number(form.episode) || 1) + 1 : "", title: "", category: "Family", year: new Date().getFullYear().toString(), description: "", driveUrl: "", poster: "" });
       setFile(null); setShowAdd(false); setNotice("Added to the family library.");
     } catch (err) {
       console.error(err);
       if (storagePath) deleteObject(ref(storage, storagePath)).catch(() => {});
-      setNotice("Couldn't save the video. Check your Storage and Firestore rules.");
+      setNotice(`Couldn't save the video: ${err.code || err.message}`);
     } finally { setProgress(null); }
   }
 
@@ -135,11 +142,11 @@ export default function App({ user, isAdmin }) {
         <div className="section-head"><div><h2>Explore your library</h2><p>Pick something good to watch.</p></div>
           <div className="filters">{categories.map(c => <button key={c} className={category === c ? "filter active" : "filter"} onClick={() => setCategory(c)}>{c}</button>)}</div>
         </div>
-        {filtered.length ? <div className="movie-grid">{filtered.map(v => <article className="movie-card" key={v.id}>
+        {cards.length ? <div className="movie-grid">{cards.map(v => <article className="movie-card" key={v.id}>
           <button className="poster" onClick={() => setActive(v)} style={{ backgroundImage: `url("${v.poster}")` }}>
             <span className="poster-play"><Play size={22} fill="currentColor"/></span><span className="poster-category">{v.category}</span>
           </button>
-          <div className="card-info"><div><h3>{v.title}</h3><p>{v.year || "Family video"} · {v.category}</p></div>
+          <div className="card-info"><div><h3>{v.series || v.title}</h3><p>{v.series ? `Web series · ${episodesOf(v.series).length} episodes` : `${v.year || "Family video"} · ${v.category}`}</p></div>
             <button className={`heart ${watchlist.includes(v.id) ? "hearted" : ""}`} title="Add to watchlist" onClick={() => toggleWatchlist(v)}><Heart size={18} fill={watchlist.includes(v.id) ? "currentColor" : "none"}/></button>
           </div>
         </article>)}</div> : <div className="empty"><Film size={32}/><h3>No videos found</h3><p>Try another search or add a video.</p><button className="add-btn" onClick={() => setShowAdd(true)}><Plus size={16}/> Add video</button></div>}
@@ -159,6 +166,9 @@ export default function App({ user, isAdmin }) {
     {showAdd && <div className="overlay" onMouseDown={e => e.target === e.currentTarget && setShowAdd(false)}><div className="modal">
       <div className="modal-head"><div><div className="eyebrow">GROW YOUR COLLECTION</div><h2>Add a video</h2></div><button className="icon-btn" onClick={() => setShowAdd(false)}><X/></button></div>
       <form onSubmit={addVideo}>
+        <label>Web series name <span className="optional">(leave empty for a movie)</span><input list="series-list" value={form.series || ""} onChange={e => setForm({...form,series:e.target.value})}/></label>
+        <datalist id="series-list">{[...new Set(videos.map(v => v.series).filter(Boolean))].map(n => <option key={n} value={n}/>)}</datalist>
+        {form.series && <div className="form-row"><label>Season<input type="number" min="1" value={form.season || 1} onChange={e => setForm({...form,season:e.target.value})}/></label><label>Episode<input type="number" min="1" value={form.episode || 1} onChange={e => setForm({...form,episode:e.target.value})}/></label></div>}
         <label>Video title<input required placeholder="e.g. Diwali 2026 highlights" value={form.title} onChange={e => setForm({...form,title:e.target.value})}/></label>
         <div className="form-row"><label>Category<select value={form.category} onChange={e => setForm({...form,category:e.target.value})}><option>Family</option><option>Movies</option><option>Memories</option><option>Travel</option><option>Kids</option><option>Other</option></select></label><label>Year<input value={form.year} onChange={e => setForm({...form,year:e.target.value})}/></label></div>
         <label>Upload a video file<input type="file" accept="video/*" onChange={e => setFile(e.target.files[0] || null)}/></label>
@@ -172,9 +182,10 @@ export default function App({ user, isAdmin }) {
 
     {active && <div className="overlay player-overlay" onMouseDown={e => e.target === e.currentTarget && setActive(null)}><div className="player-modal">
       <div className="player-top"><div><span className="brand-mark mini">S</span><strong>{active.title}</strong></div><div className="player-tools">{(isAdmin || active.ownerUid === user.uid) && <button className="icon-btn" title="Remove video" onClick={() => removeVideo(active)}><Trash2 size={18}/></button>}<button className="icon-btn" onClick={() => setActive(null)}><X/></button></div></div>
-      <div className="watch">{active.videoUrl ? <video className="drive-player" src={active.videoUrl} controls autoPlay playsInline/> : driveEmbed(active.driveUrl) ? <iframe className="drive-player" src={driveEmbed(active.driveUrl)} allow="autoplay; fullscreen" allowFullScreen title={active.title}/> : <div className="player-placeholder"><Film size={42}/><p>This video has no playable source.</p></div>}
+      <div className="watch">{active.videoUrl ? <video key={active.id} onEnded={() => { const list = active.series ? episodesOf(active.series) : []; const next = list[list.findIndex(x => x.id === active.id) + 1]; if (next) setActive(next); }} className="drive-player" src={active.videoUrl} controls autoPlay playsInline/> : driveEmbed(active.driveUrl) ? <iframe className="drive-player" src={driveEmbed(active.driveUrl)} allow="autoplay; fullscreen" allowFullScreen title={active.title}/> : <div className="player-placeholder"><Film size={42}/><p>This video has no playable source.</p></div>}
       <WatchRoom key={active.id} videoId={active.id} user={user}/></div>
       <div className="player-caption"><div><h2>{active.title}</h2><p>{active.year} · {active.category} · {active.description}</p></div><button className={`heart ${watchlist.includes(active.id) ? "hearted" : ""}`} onClick={() => toggleWatchlist(active)}><Heart fill={watchlist.includes(active.id) ? "currentColor" : "none"}/></button></div>
+      {active.series && <section className="comments"><h3>{active.series} episodes</h3>{episodesOf(active.series).map(ep => <button key={ep.id} className="watch-item episode" aria-current={ep.id === active.id} onClick={() => setActive(ep)}>S{ep.season} E{ep.episode} · {ep.title}<ChevronRight size={16}/></button>)}</section>}
       <Comments key={active.id} videoId={active.id} ownerUid={active.ownerUid} user={user}/>
       {!active.videoUrl && <div className="drive-hint"><a className="play-btn" href={`https://drive.google.com/file/d/${getDriveId(active.driveUrl)}/view`} target="_blank" rel="noreferrer">Open in Drive</a><Info size={15}/> Playback controls are provided by Google Drive. For custom Netflix-style controls, videos need a streaming-compatible source.</div>}
     </div></div>}

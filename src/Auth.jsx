@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword } from "firebase/auth";
 import { auth, firebaseReady, ADMIN_UID } from "./firebase";
 import App from "./App";
+import { Logo } from "./Home";
 
 const shots = ["1478720568477-152d9b164e26","1489599849927-2ee91cede3ba","1500530855697-b586d89ba3ee","1536440136628-849c177e76a1","1517604931442-7e0c8ed2963c"];
 
@@ -45,7 +46,7 @@ export default function Auth() {
     <div className="wall" aria-hidden="true">{[0,1,2,3,4,5].map(c => <div className="col" key={c}>
       {[0,1,2,3,4,5,6,7].map(i => <i key={i} style={{ backgroundImage: `url(https://images.unsplash.com/photo-${shots[(c + i % 4) % shots.length]}?w=400&q=70)` }}/>)}
     </div>)}</div>
-    <div className="brand"><span className="brand-mark">S</span> SHRED<span>ONE</span></div>
+    <div className="brand"><Logo size={40}/> SHRED<span>ONE</span></div>
     <form className="card" onSubmit={submit}>
       <h1>{isNew ? "Join the movie night" : "Welcome back"}</h1>
       <p className="sub">{isNew ? "Create an account to watch and share videos." : "Sign in and press play."}</p>
