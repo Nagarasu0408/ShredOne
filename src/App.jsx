@@ -21,6 +21,8 @@ function driveEmbed(url) {
   const id = getDriveId(url);
   return id ? `https://drive.google.com/file/d/${id}/preview` : "";
 }
+import WatchRoom from "./WatchRoom";
+
 export default function App({ user, isAdmin }) {
   const [file, setFile] = useState(null);
   const [progress, setProgress] = useState(null);
@@ -163,7 +165,8 @@ export default function App({ user, isAdmin }) {
 
     {active && <div className="overlay player-overlay" onMouseDown={e => e.target === e.currentTarget && setActive(null)}><div className="player-modal">
       <div className="player-top"><div><span className="brand-mark mini">S</span><strong>{active.title}</strong></div><div className="player-tools">{(isAdmin || active.ownerUid === user.uid) && <button className="icon-btn" title="Remove video" onClick={() => removeVideo(active)}><Trash2 size={18}/></button>}<button className="icon-btn" onClick={() => setActive(null)}><X/></button></div></div>
-      {active.videoUrl ? <video className="drive-player" src={active.videoUrl} controls autoPlay playsInline/> : driveEmbed(active.driveUrl) ? <iframe className="drive-player" src={driveEmbed(active.driveUrl)} allow="autoplay; fullscreen" allowFullScreen title={active.title}/> : <div className="player-placeholder"><Film size={42}/><p>This video has no playable source.</p></div>}
+      <div className="watch">{active.videoUrl ? <video className="drive-player" src={active.videoUrl} controls autoPlay playsInline/> : driveEmbed(active.driveUrl) ? <iframe className="drive-player" src={driveEmbed(active.driveUrl)} allow="autoplay; fullscreen" allowFullScreen title={active.title}/> : <div className="player-placeholder"><Film size={42}/><p>This video has no playable source.</p></div>}
+      <WatchRoom key={active.id} videoId={active.id} user={user}/></div>
       <div className="player-caption"><div><h2>{active.title}</h2><p>{active.year} · {active.category} · {active.description}</p></div><button className={`heart ${watchlist.includes(active.id) ? "hearted" : ""}`} onClick={() => toggleWatchlist(active)}><Heart fill={watchlist.includes(active.id) ? "currentColor" : "none"}/></button></div>
       {!active.videoUrl && <div className="drive-hint"><Info size={15}/> Playback controls are provided by Google Drive. For custom Netflix-style controls, videos need a streaming-compatible source.</div>}
     </div></div>}
